@@ -4,7 +4,7 @@
 //   effect = number (reached in the last year, building up evenly) or array with one value per year after arrival
 // An option with all-zero effects is the path history took (or the model baseline).
 module.exports = {
-berlin:{hue:'#FF4D8D',role:'Adviser to Chancellor Brüning',when:'Berlin, 1930',goal:'Stop unemployment passing 5 million.',
+berlin:{hue:'#D46A8C',role:'Adviser to Chancellor Brüning',when:'Berlin, 1930',goal:'Stop unemployment passing 5 million.',
  years:[1930,1931,1932,1933],
  ind:[['Unemployed',' m',[3.1,4.5,5.6,4.8],1],['Industrial production (1929 = 100)','',[87,70,58,66],0]],
  levers:[
@@ -18,7 +18,7 @@ berlin:{hue:'#FF4D8D',role:'Adviser to Chancellor Brüning',when:'Berlin, 1930',
    ['Raise tariffs and block imports',-10,[0.3,-4],'Other countries retaliate. Export jobs vanish as fast as protected jobs are saved.']]}],
  echo:'The memory of inflation in 1923 and deflation in 1931 still shapes how Germany and Europe argue about debt. The 2008 rescue was designed by people who had studied these years.'},
 
-riyadh:{hue:'#FFB020',role:'Energy adviser at the White House',when:'Washington, October 1973',goal:'Get through the embargo without double-digit inflation.',
+riyadh:{hue:'#D9A441',role:'Energy adviser at the White House',when:'Washington, October 1973',goal:'Get through the embargo without double-digit inflation.',
  years:[1973,1974,1975,1976],
  ind:[['US inflation','%',[6.2,11.0,9.1,5.8],1],['US unemployment','%',[4.9,5.6,8.5,7.7],1]],
  levers:[
@@ -32,7 +32,7 @@ riyadh:{hue:'#FFB020',role:'Energy adviser at the White House',when:'Washington,
    ['Print money to keep everyone in work',-20,[[2,5,7],[-0.5,-0.5,1]],"Britain's road to 24% inflation. Jobs are protected for a year, then lost anyway."]]}],
  echo:'Strategic oil reserves, fuel-economy rules and independent central banks all grew out of this shock. Governments reached for the same tools in 2022 and again in 2026.'},
 
-london:{hue:'#3DDCFF',role:'Treasury adviser to the new Thatcher government',when:'London, 1979',goal:'Beat inflation without three million unemployed.',
+london:{hue:'#5BA8C9',role:'Treasury adviser to the new Thatcher government',when:'London, 1979',goal:'Beat inflation without three million unemployed.',
  years:[1979,1980,1981,1982,1983,1984],
  ind:[['Inflation','%',[13.4,18.0,11.9,8.6,4.6,5.0],1],['Unemployment','%',[5.3,6.8,9.6,10.7,11.5,11.9],1]],
  levers:[
@@ -46,7 +46,7 @@ london:{hue:'#3DDCFF',role:'Treasury adviser to the new Thatcher government',whe
    ['Subsidise every loss-making factory to keep it open',-10,[1,-0.8],'Jobs are kept for a while. Then the money runs out and the factories are no more competitive.']]}],
  echo:"Britain's regional divide, its outsized financial sector and the argument over wasted oil wealth all trace back to these choices."},
 
-washington:{hue:'#7CFF6B',role:'Budget adviser in the Reagan White House',when:'Washington, 1981',goal:'End inflation without a mountain of debt.',
+washington:{hue:'#7DB36B',role:'Budget adviser in the Reagan White House',when:'Washington, 1981',goal:'End inflation without a mountain of debt.',
  years:[1980,1981,1982,1983,1984,1985],
  ind:[['Inflation','%',[13.5,10.3,6.2,3.2,4.3,3.6],1],['Unemployment','%',[7.1,7.6,9.7,9.6,7.5,7.2],1],['Deficit, % of GDP','%',[2.6,2.5,3.9,5.9,4.7,5.0],1]],
  levers:[
@@ -60,7 +60,7 @@ washington:{hue:'#7CFF6B',role:'Budget adviser in the Reagan White House',when:'
    ['Tighten a little more slowly, with a tighter budget to help',10,[1.2,-1.2,-0.5],'A softer landing is possible if the budget does some of the work. Inflation takes a year or two longer to fall.']]}],
  echo:'Large peacetime deficits became normal in US politics from this point. Federal debt is now above 120% of GDP, and swings in the dollar still shake indebted countries.'},
 
-havana:{hue:'#FF7A45',role:'Economic adviser to the Cuban government',when:'Havana, 1990',goal:'Keep people fed as Soviet aid disappears.',
+havana:{hue:'#DB8355',role:'Economic adviser to the Cuban government',when:'Havana, 1990',goal:'Keep people fed as Soviet aid disappears.',
  years:[1990,1991,1992,1993,1994],
  ind:[['GDP (1989 = 100)','',[97,87,77,65,66],0],['Food per person, kcal a day (approx.)','',[2800,2500,2200,1900,1950],0]],
  levers:[
@@ -74,7 +74,7 @@ havana:{hue:'#FF7A45',role:'Economic adviser to the Cuban government',when:'Hava
    ['Seize the few foreign joint ventures for quick cash',-20,[-6,-200],'Tourism and nickel, the only growing sectors, lose their investors.']]}],
  echo:'Cuba in 2026 still imports most of its food, suffers blackouts and has lost about a tenth of its people to emigration since 2021. The embargo is still in force.'},
 
-buenosaires:{hue:'#B58CFF',role:'Adviser at the Economy Ministry',when:'Buenos Aires, early 2001',goal:'Avoid the crash without wrecking living standards.',
+buenosaires:{hue:'#9A84D1',role:'Adviser at the Economy Ministry',when:'Buenos Aires, early 2001',goal:'Avoid the crash without wrecking living standards.',
  years:[2000,2001,2002,2003],
  ind:[['Unemployment','%',[15,18,21.5,17],1],['Poverty rate','%',[29,38,57.5,48],1]],
  levers:[
@@ -88,7 +88,7 @@ buenosaires:{hue:'#B58CFF',role:'Adviser at the Economy Ministry',when:'Buenos A
    ['Replace the peso with the dollar completely',-5,[[0,-1,0.5],[0,-5,-2]],'Ecuador did this in 2000. No devaluation chaos, but the only way back to competitiveness is years of falling wages.']]}],
  echo:"Argentina has defaulted, inflated and cut in cycles ever since. Milei's 2024 chainsaw, the 2025 IMF and US rescue loans and the 2026 slowdown are the latest chapter."},
 
-athens:{hue:'#FFE14D',role:'Adviser to the Greek finance minister',when:'Athens, spring 2010',goal:'Bring the debt under control without losing a generation.',
+athens:{hue:'#CDB04A',role:'Adviser to the Greek finance minister',when:'Athens, spring 2010',goal:'Bring the debt under control without losing a generation.',
  years:[2009,2010,2011,2012,2013,2014],
  ind:[['Unemployment','%',[9.6,12.7,17.9,24.4,27.5,26.5],1],['Public debt, % of GDP','%',[127,146,172,160,177,180],1]],
  levers:[
@@ -102,7 +102,7 @@ athens:{hue:'#FFE14D',role:'Adviser to the Greek finance minister',when:'Athens,
    ['Make no adjustment at all',-20,[[-1,-1,0,2,3],[5,10,15,20,25]],'A year of calm. Then nobody will lend and the money runs out.']]}],
  echo:'Greek output was still below its 2008 peak in the mid-2020s, and hundreds of thousands of young Greeks emigrated. Europe loosened its budget rules in the 2020 pandemic partly because of this experience.'},
 
-caracas:{hue:'#FF5470',role:'Adviser at Miraflores Palace',when:'Caracas, late 2014',goal:'Survive the oil crash without hyperinflation.',
+caracas:{hue:'#D0646E',role:'Adviser at Miraflores Palace',when:'Caracas, late 2014',goal:'Survive the oil crash without hyperinflation.',
  years:[2013,2014,2015,2016,2017,2018],
  ind:[['GDP (2013 = 100)','',[100,96,90,75,63,51],0],['Oil output, million barrels a day','',[2.7,2.7,2.6,2.4,2.0,1.4],0]],
  levers:[
@@ -116,7 +116,7 @@ caracas:{hue:'#FF5470',role:'Adviser at Miraflores Palace',when:'Caracas, late 2
    ['Pre-sell future oil for loans today',-5,[2,0.1],'Venezuela did borrow this way from China. It helps for a year and mortgages the future.']]}],
  echo:"Almost eight million Venezuelans now live abroad. After Maduro's removal in January 2026 sanctions are easing and oil firms are returning, but rebuilding the industry will take years."},
 
-abudhabi:{hue:'#2EE6C8',role:'Adviser to the ruler of Abu Dhabi',when:'Abu Dhabi, 1976',goal:'Turn an oil windfall into a lasting economy.',
+abudhabi:{hue:'#4FB3A2',role:'Adviser to the ruler of Abu Dhabi',when:'Abu Dhabi, 1976',goal:'Turn an oil windfall into a lasting economy.',
  years:['1976','2000','2023'],
  ind:[['Oil share of the economy (rough estimate)','%',[65,35,25],1],['Savings fund, $ billion (rough estimate)','',[0,250,1000],0]],
  levers:[
@@ -130,7 +130,7 @@ abudhabi:{hue:'#2EE6C8',role:'Adviser to the ruler of Abu Dhabi',when:'Abu Dhabi
    ['Allow foreigners only as minority partners',0,[8,-100],'The usual Gulf rule for decades. It slows diversification without stopping it.']]}],
  echo:'The UAE is now a trade and finance hub, though the 2026 Hormuz crisis shows how exposed it still is to Gulf shipping. Its wealth also rests on millions of migrant workers with few rights.'},
 
-kyiv:{hue:'#5AA9FF',role:'Adviser to the EU energy ministers',when:'Brussels, autumn 2022',goal:'Get Europe through the winter and off Russian gas.',
+kyiv:{hue:'#6C98D6',role:'Adviser to the EU energy ministers',when:'Brussels, autumn 2022',goal:'Get Europe through the winter and off Russian gas.',
  years:[2021,2022,2023],
  ind:[['Eurozone inflation','%',[2.6,8.4,5.4],1],['Russian pipeline gas in EU imports','%',[40,20,8],1],['Eurozone growth','%',[5.9,3.5,0.5],0,1]],
  levers:[
@@ -144,7 +144,7 @@ kyiv:{hue:'#5AA9FF',role:'Adviser to the EU energy ministers',when:'Brussels, au
    ['Order factories to shut to save gas',-10,[[0,0],[0,0],[-2,-1]],'Rationing by decree saves gas but destroys output that prices and saving could have protected.']]}],
  echo:"Europe now buys most of its gas as LNG, at higher prices than before 2021. In 2026 Ukraine's grain ports are blocked again, and food importers are watching wheat prices."},
 
-tehran:{hue:'#FF9F1C',role:'Central bank governor of an oil-importing country',when:'April 2026',goal:'Stop an oil shock turning into lasting inflation or a recession.',
+tehran:{hue:'#D99445',role:'Central bank governor of an oil-importing country',when:'April 2026',goal:'Stop an oil shock turning into lasting inflation or a recession.',
  base:'Model baseline',model:1,
  years:['Feb 2026','Apr 2026','2027'],
  ind:[['Your inflation','%',[2,5,3.5],1],['Your unemployment','%',[5,5.4,6],1]],
@@ -159,7 +159,7 @@ tehran:{hue:'#FF9F1C',role:'Central bank governor of an oil-importing country',w
    ['Cut public spending to offset the oil bill',-15,[[-0.2,-0.4],[0.6,1.4]],'A second squeeze on households already paying more for energy.']]}],
  echo:'This one is your own present. Whatever you pay for transport, food and heating this year carries a share of the Hormuz shock.'},
 
-geneva:{hue:'#F15BB5',role:'Chief adviser at the Geneva summit',when:'The near future',goal:'Write a three-year plan for a country with 90% debt, 8% inflation and 9% unemployment.',
+geneva:{hue:'#B86FB0',role:'Chief adviser at the Geneva summit',when:'The near future',goal:'Write a three-year plan for a country with 90% debt, 8% inflation and 9% unemployment.',
  base:'If nothing changes',model:1,
  years:['Now','Year 1','Year 2','Year 3'],
  ind:[['Public debt, % of GDP','%',[90,93,96,99],1],['Unemployment','%',[9,9.2,9.4,9.5],1],['Inflation','%',[8,6,4.5,3.5],1]],
