@@ -1,0 +1,654 @@
+<title>Crisis Atlas</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Layout: an engraved banknote-style atlas. The map is the menu; each pin opens a single reading column. */
+:root{
+  --paper:#E7ECE8; --sea:#D3DDD8; --land:#F7F9F5; --card:#F7F9F5; --ink:#14302E; --muted:#526B66;
+  --line:#B4C4BD; --accent:#7A2E5C; --accent-soft:#EBD9E4; --on-accent:#FFFFFF;
+  --gain:#1B7446; --gain-soft:#D9EEDF; --loss:#B0352D; --loss-soft:#F6DEDA; --gold:#8E6A12; --gold-soft:#F1E5BF;
+  --display:"Bricolage Grotesque","Arial Narrow",system-ui,sans-serif;
+  --body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --paper:#0E1D1D; --sea:#0A1616; --land:#1B3230; --card:#152827; --ink:#E3ECE7; --muted:#8FA9A2;
+  --line:#2E4A46; --accent:#E592C4; --accent-soft:#3A2233; --on-accent:#23101C;
+  --gain:#5FCF93; --gain-soft:#173326; --loss:#F28B82; --loss-soft:#3B1E1C; --gold:#E2BC55; --gold-soft:#3A3117; color-scheme:dark } }
+:root[data-theme="dark"]{
+  --paper:#0E1D1D; --sea:#0A1616; --land:#1B3230; --card:#152827; --ink:#E3ECE7; --muted:#8FA9A2;
+  --line:#2E4A46; --accent:#E592C4; --accent-soft:#3A2233; --on-accent:#23101C;
+  --gain:#5FCF93; --gain-soft:#173326; --loss:#F28B82; --loss-soft:#3B1E1C; --gold:#E2BC55; --gold-soft:#3A3117; color-scheme:dark }
+
+*{box-sizing:border-box}
+body{background:var(--paper);color:var(--ink);font:400 16px/1.55 var(--body);
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0 48px}
+.wrap{max-width:1120px;margin:0 auto;display:flex;flex-direction:column;gap:20px}
+h1,h2,h3{font-family:var(--display);text-wrap:balance;margin:0;line-height:1.1}
+p{margin:0}
+button,select,input,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.eyebrow{font:500 12px/1.2 var(--mono);letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}
+
+/* masthead */
+.top{display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px;padding-block:18px 14px;border-bottom:2px solid var(--ink)}
+.brand{display:flex;flex-direction:column;gap:2px;margin-right:auto;min-width:0}
+.brand h1{font-size:clamp(26px,5vw,38px);font-weight:700;letter-spacing:-.02em}
+.brand span{color:var(--muted);font-size:14px}
+.purse{display:flex;align-items:baseline;gap:8px;border:1.5px solid var(--ink);padding:6px 12px;border-radius:2px;background:var(--card)}
+.purse b{font:500 22px/1 var(--mono);font-variant-numeric:tabular-nums}
+.purse small{font:500 11px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.purse.up b{color:var(--gain)} .purse.down b{color:var(--loss)}
+.btn{border:1.5px solid var(--ink);background:transparent;padding:8px 14px;border-radius:2px;cursor:pointer;font-weight:500}
+.btn:hover{background:var(--ink);color:var(--paper)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-weight:600}
+.btn.primary:hover{filter:brightness(1.12);background:var(--accent);color:var(--on-accent)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.quiet{border-color:var(--line)}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+
+/* map */
+.mapbox{border:1.5px solid var(--ink);background:var(--sea);overflow-x:auto;border-radius:2px}
+.mapbox svg{display:block;width:100%;min-width:760px;height:auto}
+.land{fill:var(--land);stroke:var(--line);stroke-width:.6}
+.focus{fill:var(--accent-soft);stroke:var(--accent);stroke-width:.7}
+.grat{stroke:var(--line);stroke-width:.5;opacity:.55;fill:none}
+.pin{cursor:pointer}
+.pin circle.dot{fill:var(--card);stroke:var(--ink);stroke-width:1.8}
+.pin text.n{font:500 12px var(--mono);fill:var(--ink);text-anchor:middle;dominant-baseline:central}
+.pin text.lab{font:600 12.5px var(--body);fill:var(--ink);paint-order:stroke;stroke:var(--sea);stroke-width:4px;stroke-linejoin:round}
+.pin text.yr{font:400 10.5px var(--mono);fill:var(--muted);paint-order:stroke;stroke:var(--sea);stroke-width:4px;stroke-linejoin:round}
+.pin.live circle.dot{stroke:var(--accent);stroke-width:3}
+.pin.done circle.dot{fill:var(--gold-soft);stroke:var(--gold);stroke-width:2.5}
+.pin.locked circle.dot{stroke-dasharray:3 3;fill:var(--sea)}
+.pin.locked text{opacity:.6}
+.pin:hover circle.dot,.pin:focus-visible circle.dot{fill:var(--accent);stroke:var(--accent)}
+.pin:hover text.n,.pin:focus-visible text.n{fill:var(--on-accent)}
+.pin:focus-visible{outline:none}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13px;color:var(--muted)}
+.legend i{display:inline-block;width:11px;height:11px;border-radius:50%;border:2px solid var(--ink);margin-right:6px;vertical-align:-1px;background:var(--card)}
+.legend i.l{border-color:var(--accent)} .legend i.d{border-color:var(--gold);background:var(--gold-soft)} .legend i.k{border-style:dashed}
+
+/* level index */
+.index{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:0;border-top:1.5px solid var(--ink);border-left:1px solid var(--line)}
+.entry{display:grid;grid-template-columns:34px 1fr auto;gap:2px 10px;align-items:baseline;text-align:left;background:transparent;border:0;
+  border-right:1px solid var(--line);border-bottom:1px solid var(--line);padding:12px 12px;cursor:pointer;min-width:0}
+.entry:hover{background:var(--card)}
+.entry .n{font:500 13px var(--mono);color:var(--muted)}
+.entry .t{font:700 17px/1.2 var(--display);min-width:0}
+.entry .s{grid-column:2/4;font-size:13px;color:var(--muted)}
+.entry .p{font:500 13px var(--mono);font-variant-numeric:tabular-nums;white-space:nowrap}
+.entry.done .p{color:var(--gold)} .entry.live .p{color:var(--accent)}
+.entry:disabled{cursor:not-allowed;opacity:.55}
+
+/* level column */
+.col{max-width:760px;margin:0 auto;width:100%;display:flex;flex-direction:column;gap:18px}
+.lvhead{display:flex;flex-direction:column;gap:8px}
+.lvhead h2{font-size:clamp(26px,5vw,36px);font-weight:700;letter-spacing:-.02em}
+.steps{display:flex;gap:6px;align-items:center}
+.steps i{height:6px;flex:1;background:var(--line);border-radius:1px}
+.steps i.on{background:var(--ink)} .steps i.now{background:var(--accent)}
+.panel{background:var(--card);border:1.5px solid var(--ink);border-radius:2px;padding:20px;display:flex;flex-direction:column;gap:14px;min-width:0}
+.panel h3{font-size:21px;font-weight:700}
+.brief p+p{margin-top:10px}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;border-top:1px solid var(--line);padding-top:12px}
+.facts div{display:flex;flex-direction:column;gap:2px}
+.facts b{font:500 19px/1.15 var(--mono);font-variant-numeric:tabular-nums}
+.facts span{font-size:13px;color:var(--muted)}
+.rules{font-size:14px;color:var(--muted)}
+.gaptext{font-size:17px;line-height:2.25}
+.gaptext select{border:0;border-bottom:2px solid var(--accent);background:var(--accent-soft);padding:3px 6px;border-radius:2px 2px 0 0;max-width:100%;font-weight:500}
+.gaptext select.ok{border-color:var(--gain);background:var(--gain-soft)}
+.gaptext select.no{border-color:var(--loss);background:var(--loss-soft);text-decoration:line-through}
+.gaptext .fix{font:500 14px var(--mono);color:var(--gain);margin-left:4px}
+.opts{display:flex;flex-direction:column;gap:8px}
+.opt{display:grid;grid-template-columns:22px 1fr;gap:4px 10px;align-items:start;border:1.5px solid var(--line);padding:11px 12px;border-radius:2px;cursor:pointer;background:transparent;text-align:left;width:100%}
+.opt:hover{border-color:var(--ink)}
+.opt input{margin:4px 0 0;width:17px;height:17px;accent-color:var(--accent)}
+.opt.sel{border-color:var(--accent);background:var(--accent-soft)}
+.opt.ok{border-color:var(--gain);background:var(--gain-soft)}
+.opt.no{border-color:var(--loss);background:var(--loss-soft)}
+.opt.miss{border-style:dashed;border-color:var(--gain)}
+.opt .why{grid-column:2;font-size:14px;color:var(--muted)}
+.opt .tag{font:500 12px var(--mono);letter-spacing:.05em}
+.opt.ok .tag{color:var(--gain)} .opt.no .tag{color:var(--loss)} .opt.miss .tag{color:var(--gain)}
+.opt .key{font:500 13px var(--mono);color:var(--muted);padding-top:2px}
+.result{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:baseline;border-top:1px solid var(--line);padding-top:12px}
+.result .pts{font:500 22px var(--mono);font-variant-numeric:tabular-nums}
+.pos{color:var(--gain)} .neg{color:var(--loss)}
+.note{font-size:15px}
+.ledger{width:100%;border-collapse:collapse;font-size:14.5px}
+.ledger caption{text-align:left;padding-bottom:6px}
+.ledger td{border-top:1px solid var(--line);padding:7px 8px 7px 0;vertical-align:top}
+.ledger td:nth-child(n+2){font-family:var(--mono);font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right;padding-right:0;padding-left:10px}
+.ledger td.arrow{color:var(--muted);padding-left:6px}
+.scroll{overflow-x:auto}
+.nav{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.take{border-left:4px solid var(--accent);padding-left:14px;font-size:17px}
+.src{font-size:13px;color:var(--muted)}
+.big{font:500 44px/1 var(--mono);font-variant-numeric:tabular-nums}
+.field{display:flex;flex-direction:column;gap:6px}
+.field input,.field textarea{border:1.5px solid var(--ink);background:var(--paper);padding:9px 10px;border-radius:2px;width:100%}
+.field textarea{font:400 12px/1.4 var(--mono);min-height:90px;word-break:break-all}
+.status{font:400 12.5px var(--mono);color:var(--muted)}
+.you td{font-weight:600;color:var(--accent)}
+@media (max-width:520px){.panel{padding:16px}.gaptext{font-size:16px}}
+@media (prefers-reduced-motion:no-preference){.purse b{transition:color .4s}}
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <div class="brand">
+      <h1>Crisis Atlas</h1>
+      <span>Trade, money and the price of policy, 1929–2026</span>
+    </div>
+    <div class="purse" id="purse" aria-live="polite"><b id="total">0</b><small>points</small></div>
+    <div class="row">
+      <button class="btn" id="navMap" type="button">Map</button>
+      <button class="btn" id="navReport" type="button">Class report</button>
+      <button class="btn quiet" id="navSave" type="button">Save &amp; restore</button>
+    </div>
+  </header>
+  <main id="view"></main>
+</div>
+
+<script>
+const MAP=/*MAP*/null;
+
+/* ---------- content ---------- */
+// challenge kinds: gap {text with {0}.., a:[answers], bank:[distractors]}, multi {opts:[[text,correct,why]]}, policy {opts:[[label,pts,feedback]], rec:[[label,from,to]]}
+const LEVELS=[
+{id:'berlin',city:'Berlin',years:'1929–33',title:'Golden fetters',lon:13.4,lat:52.5,lab:'t',cc:['DE'],
+ brief:[`After the 1929 Wall Street crash, the United States passed the Smoot-Hawley tariff (June 1930), raising duties on more than 20,000 imported goods. Trading partners retaliated, and the value of world trade fell by about two-thirds between 1929 and 1934.`,
+ `Germany was tied to the gold standard and to reparations, and still haunted by the hyperinflation of 1923. Chancellor Heinrich Brüning answered the slump with spending cuts, wage cuts and tax rises. Prices fell, debts grew heavier in real terms, and unemployment reached about 6 million in early 1932.`],
+ facts:[['−66%','value of world trade, 1929–34'],['~6 million','Germans unemployed, early 1932'],['Sept 1931','Britain leaves gold and recovers sooner']],
+ ch:[
+ {k:'gap',q:'Complete the record of the trade collapse.',text:`In June 1930 the United States passed the {0} tariff. Its trading partners {1}, and the value of world trade fell by about {2} between 1929 and 1934. Countries that left the {3} early, such as Britain in 1931, recovered sooner.`,
+  a:['Smoot-Hawley','retaliated','two-thirds','gold standard'],bank:['Marshall','lowered their tariffs','one-tenth','euro'],
+  ex:`Tariffs meant to protect jobs at home destroyed export jobs everywhere once others copied them. Leaving gold let a country cut interest rates and let its currency fall.`},
+ {k:'multi',q:'Which of these happened in Germany between 1930 and 1932?',opts:[
+  ['Unemployment rose to roughly 6 million',1,'About 30% of the workforce at the peak.'],
+  ['Falling prices and wages made existing debts heavier',1,'Debt deflation: the debt stays fixed while incomes shrink.'],
+  ['A banking crisis in July 1931 led to capital controls',1,'Danatbank collapsed and banks were closed for days.'],
+  ['The Nazi vote rose from 2.6% (1928) to 37.3% (July 1932)',1,'Economic despair fed political extremism.'],
+  ['Hyperinflation returned, as in 1923',0,'The opposite: prices fell by about a fifth.'],
+  ['The budget swung into a large surplus and debt fell quickly',0,'Revenue collapsed faster than spending could be cut.']],
+  ex:`Brüning feared inflation, but the danger of 1930 was deflation. Fighting the last crisis made this one worse.`},
+ {k:'policy',q:'You are Chancellor in 1931. Tax revenue is collapsing, unemployment is 4.5 million and the mark is tied to gold. What do you do?',opts:[
+  ['Cut spending, wages and benefits again to balance the budget and defend gold',-20,'This is what Brüning did. Each round of cuts shrank demand and tax revenue further, so the budget never balanced.'],
+  ['Leave gold, let the currency fall and fund public works',30,'Countries that did this recovered first: Britain from 1931, the United States from 1933. Germany itself only recovered once it abandoned deflation.'],
+  ['Raise tariffs sharply to keep foreign goods out',-10,'Everyone tried this after Smoot-Hawley. When all countries do it, exports fall as fast as imports and nobody gains.']],
+  rec:[['Unemployed (annual average)','1.9 m (1929)','5.6 m (1932)'],['Industrial production','100 (1929)','about 60 (1932)'],['Consumer prices','100 (1929)','about 77 (1932)'],['Nazi share of vote','2.6% (1928)','37.3% (Jul 1932)']]}],
+ take:`Cutting public spending in the middle of a slump, with a fixed currency and trade partners doing the same, deepened the Depression and never balanced the budget.`,
+ src:`Eichengreen, Golden Fetters (1992); League of Nations trade statistics; German Statistisches Reichsamt.`},
+
+{id:'riyadh',city:'Riyadh',years:'1973–79',title:'The oil weapon',lon:46.7,lat:24.7,lab:'l',cc:['SA'],
+ brief:[`In October 1973 Arab oil exporters cut output and embargoed the United States and the Netherlands during the Yom Kippur War. The posted price of crude went from about $3 to about $12 a barrel within months. The Iranian Revolution of 1979 doubled it again, to nearly $40.`,
+ `Two years earlier, in 1971, President Nixon had ended the dollar's link to gold. Oil was priced in dollars, so exporters piled up “petrodollars”, which Western banks lent on to Latin America. Importers got something the textbooks said could not happen: rising prices and rising unemployment together.`],
+ facts:[['$3 → $12','crude oil, 1973 to early 1974'],['12.3%','US inflation, December 1974'],['24%','UK inflation, 1975']],
+ ch:[
+ {k:'gap',q:'Name the shock and its effects.',text:`A sudden rise in the oil price is a negative {0} shock. It pushes inflation {1} and output {2} at the same time, a combination called {3}.`,
+  a:['supply','up','down','stagflation'],bank:['demand','deflation'],
+  ex:`Demand management cannot fix a supply shock on its own: stimulating demand adds inflation, squeezing demand adds unemployment.`},
+ {k:'multi',q:'Which of these followed the 1973–74 oil shock?',opts:[
+  ['The oil price roughly quadrupled',1,'From about $3 to about $12 a barrel.'],
+  ['US inflation went above 10% in 1974',1,'12.3% by December 1974.'],
+  ['Exporters\' petrodollars were lent by Western banks to Latin America',1,'This lending boom set up the 1982 debt crisis.'],
+  ['Importing countries created strategic oil reserves and the International Energy Agency',1,'The IEA was founded in November 1974.'],
+  ['Unemployment fell as inflation rose, as the Phillips curve predicted',0,'Both rose together. US unemployment reached 9% in 1975.'],
+  ['Oil importers\' trade balances improved',0,'Import bills soared and trade balances worsened.']],
+  ex:`One price in one market spread into inflation, unemployment, trade balances and international lending.`},
+ {k:'policy',q:'It is 1974. Your country imports all its oil. Inflation is 12% and output is falling. Choose a response.',opts:[
+  ['Freeze petrol prices by law so households do not feel the rise',-20,'The United States tried price controls. The result was queues, rationing by licence plate and no incentive to save fuel.'],
+  ['Let prices pass through, protect the poorest with transfers, keep money tight enough to stop a wage-price spiral, invest in efficiency',30,'Closest to West Germany and Japan, which came through the 1970s with lower inflation and adapted their industries fastest.'],
+  ['Spend and print whatever it takes to keep demand and jobs up',-10,'Britain and Italy leaned this way. UK inflation hit 24% in 1975 and the government needed an IMF loan in 1976.']],
+  rec:[['Crude oil, per barrel','$3 (1973)','$12 (1974)'],['US inflation (Dec, year on year)','3.4% (1972)','12.3% (1974)'],['US unemployment','4.9% (1973)','8.5% (1975)'],['UK inflation','9% (1973)','24% (1975)']]}],
+ take:`An oil shock makes a country poorer whatever it does. Policy decides who carries the loss and whether a one-off price rise turns into lasting inflation.`,
+ src:`US Bureau of Labor Statistics; UK Office for National Statistics; IEA history; BP Statistical Review.`},
+
+{id:'london',city:'London',years:'1979–90',title:'The squeeze',lon:-0.1,lat:51.5,lab:'l',cc:['GB'],
+ brief:[`Margaret Thatcher took office in May 1979 with inflation above 10% and rising. Her Medium Term Financial Strategy set targets for the money supply. Bank Rate went to 17%, VAT rose from 8% to 15%, and the 1981 budget raised taxes in the middle of a recession. North Sea oil pushed sterling up, which hit exporters twice.`,
+ `Inflation fell from about 18% in 1980 to under 5% in 1983. Unemployment more than doubled, passing 3 million, and did not start falling until 1986. Public spending as a share of GDP actually rose in the early 1980s, because the bill for unemployment benefit grew. Privatisation (British Telecom 1984, British Gas 1986) and the 1986 “Big Bang” in the City followed.`],
+ facts:[['18% → 4.6%','inflation, 1980 to 1983'],['5.3% → 11.9%','unemployment, 1979 to 1984'],['364','economists who signed a protest letter in 1981']],
+ ch:[
+ {k:'gap',q:'Fill in the instruments and results.',text:`The Medium Term Financial Strategy set targets for the {0}. Bank Rate reached {1} in November 1979 and VAT rose from 8% to {2}. Inflation fell from about 18% in 1980 to under 5% in {3}.`,
+  a:['money supply','17%','15%','1983'],bank:['exchange rate','5%','25%','1990'],
+  ex:`This was monetarism in practice: control money growth and accept the short-run cost in jobs.`},
+ {k:'multi',q:'Which are recorded outcomes of 1979–84 in Britain?',opts:[
+  ['Unemployment passed 3 million',1,'It stayed above 3 million until 1987.'],
+  ['Manufacturing output fell sharply between 1979 and 1981',1,'By roughly one-seventh in two years.'],
+  ['Inflation fell below 5% by 1983',1,'The central aim was achieved.'],
+  ['Public spending rose as a share of GDP in the early 1980s',1,'Benefit payments rose as jobs disappeared and GDP shrank.'],
+  ['The national debt was paid off',0,'Debt fell as a share of GDP later in the decade, helped by oil revenue and privatisation receipts, but was never eliminated.'],
+  ['Income inequality narrowed',0,'The Gini coefficient rose from about 0.25 to about 0.34 over the decade.']],
+  ex:`Cuts that destroy jobs raise the benefit bill and lower tax revenue, so the spending ratio can go up when the plan was to bring it down.`},
+ {k:'policy',q:'Budget day, March 1981. Recession, 2.5 million unemployed, inflation still 12%. What is your budget?',opts:[
+  ['Raise taxes and keep the squeeze on',10,'The real 1981 budget. Inflation did come down and growth resumed, but unemployment kept rising for five more years and some industrial regions never recovered.'],
+  ['Disinflate more slowly and invest North Sea oil revenue in industry and a savings fund',20,'A counterfactual, so nobody can prove it. It is what the 364 economists argued for, and Norway later did save its oil income. Inflation would have fallen more slowly.'],
+  ['Reflate hard to bring unemployment down now',-20,'France tried this under Mitterrand in 1981. Imports surged, the franc was devalued three times and the policy was reversed in 1983.']],
+  rec:[['Inflation','18.0% (1980)','4.6% (1983)'],['Unemployment rate','5.3% (1979)','11.9% (1984)'],['Manufacturing output','100 (1979)','about 85 (1981)'],['Income inequality (Gini)','0.25 (1979)','0.34 (1990)']]}],
+ take:`The squeeze beat inflation, and that mattered. The price was a decade of mass unemployment and a spending ratio that rose before it fell. How fast you cut is a choice with real costs.`,
+ src:`Office for National Statistics; Institute for Fiscal Studies; Bank of England historical data.`},
+
+{id:'washington',city:'Washington',years:'1981–89',title:'Morning in America',lon:-77,lat:38.9,lab:'l',cc:['US'],
+ brief:[`Ronald Reagan promised lower taxes, smaller government and a balanced budget. The 1981 tax act cut the top income tax rate from 70% to 50%, and the 1986 reform took it to 28%. At the Federal Reserve, Paul Volcker, appointed in 1979, pushed interest rates to about 20% to break inflation.`,
+ `Inflation fell from 13.5% in 1980 to 3.2% in 1983. Unemployment peaked at 10.8% in December 1982, the highest since the 1930s. Federal spending did not shrink: defence rose faster than social programmes were cut. The deficit reached 6% of GDP and federal debt nearly tripled. High US rates and a soaring dollar also triggered Mexico's default in August 1982.`],
+ facts:[['20%','federal funds rate at its 1981 peak'],['10.8%','unemployment, December 1982'],['$0.9 tn → $2.9 tn','federal debt, 1980 to 1989']],
+ ch:[
+ {k:'gap',q:'Who did what?',text:`The disinflation of the early 1980s was driven mainly by the {0} under Paul {1}, which pushed interest rates to about {2}. Unemployment peaked at {3} in December 1982.`,
+  a:['Federal Reserve','Volcker','20%','10.8%'],bank:['Treasury','Greenspan','6%','4.2%'],
+  ex:`Monetary policy, not budget cuts, ended US inflation. Fiscal policy was actually loose: taxes down, defence up.`},
+ {k:'multi',q:'Which statements about the Reagan years are accurate?',opts:[
+  ['The top income tax rate fell from 70% to 28%',1,'In two steps, 1981 and 1986.'],
+  ['Federal debt almost tripled',1,'From about 32% to about 52% of GDP.'],
+  ['Defence spending rose substantially',1,'From about 5% to over 6% of GDP at the peak.'],
+  ['High US interest rates helped trigger the Latin American debt crisis',1,'Dollar loans at floating rates became unpayable. Mexico defaulted in August 1982.'],
+  ['Total federal spending fell as a share of GDP in his first term',0,'It rose, to over 23% of GDP in 1983.'],
+  ['The tax cuts paid for themselves',0,'Revenue fell as a share of GDP and Congress raised taxes again in 1982 and 1984.']],
+  ex:`“Reaganomics” is often remembered as spending cuts. The record is tax cuts plus higher spending, paid for by borrowing.`},
+ {k:'policy',q:'It is 1982. After the tax cuts and the recession, the deficit is heading to 6% of GDP. What do you propose?',opts:[
+  ['Cut taxes again: growth will fill the gap',-20,'The first round did not pay for itself. Even Reagan\'s budget director, David Stockman, said the numbers never added up.'],
+  ['Reverse part of the tax cut and close loopholes',30,'This is what happened: the 1982 tax act took back roughly a third of the 1981 cut, and more increases followed in 1984.'],
+  ['Balance the budget this year with deep cuts to social programmes',-10,'With unemployment near 11%, withdrawing that much demand would have deepened the recession and cut revenue further.']],
+  rec:[['Inflation','13.5% (1980)','3.2% (1983)'],['Unemployment rate','7.1% (1980)','10.8% (Dec 1982)'],['Federal deficit, % of GDP','2.6% (1980)','5.9% (1983)'],['Gross federal debt','$0.9 tn (1980)','$2.9 tn (1989)']]}],
+ take:`The United States beat inflation with interest rates, not with a smaller state. Taxes were cut, spending rose, and the difference became debt.`,
+ src:`US Bureau of Labor Statistics; Office of Management and Budget historical tables; Federal Reserve.`},
+
+{id:'havana',city:'Havana',years:'1960–today',title:'The island and the embargo',lon:-82.4,lat:23.1,lab:'l',cc:['CU'],
+ brief:[`In 1960 Cuba nationalised US-owned refineries, sugar mills, banks and utilities without agreed compensation. Washington answered with a trade embargo, partial in 1960 and total from February 1962. The Soviet Union stepped in, buying sugar above world prices and selling oil below them. Literacy and health indicators became among the best in Latin America.`,
+ `When the Soviet Union dissolved in 1991, the subsidy vanished and GDP fell by about 35% in four years, the “Special Period”. The embargo was tightened in 1992 and 1996. Cuba opened to tourism and, after 2000, relied on Venezuelan oil. The 2021 currency reform set off high inflation, around a million people have left since, and the power grid has suffered national blackouts.`],
+ facts:[['1962','full US embargo begins'],['−35%','GDP, 1989 to 1993'],['70–80%','share of food that is imported']],
+ ch:[
+ {k:'gap',q:'Complete the timeline.',text:`The full US embargo began in {0}. For three decades Cuba depended on subsidised trade with the {1}. When it dissolved in 1991, GDP fell by about {2}. Today Cuba imports roughly {3} of its food.`,
+  a:['1962','Soviet Union','35%','70–80%'],bank:['1975','European Union','5%','10–20%'],
+  ex:`A fertile island that imports most of its food points to problems inside the farm system as well as outside pressure.`},
+ {k:'multi',q:'Which factors does the evidence support as causes of Cuba\'s economic weakness?',opts:[
+  ['The US embargo raises the cost of trade, shipping and finance',1,'It also deters third-country banks and firms. The UN General Assembly votes against it almost unanimously every year.'],
+  ['The loss of Soviet subsidies in 1991',1,'Worth several billion dollars a year.'],
+  ['State control of farming and prices keeps productivity low',1,'Reforms that gave farmers more freedom raised output each time they were tried.'],
+  ['Dependence on one patron and one export at a time',1,'Sugar and the USSR, then oil-for-doctors with Venezuela.'],
+  ['Unrestricted capital inflows created speculative bubbles',0,'Cuba has had very little foreign capital of any kind.'],
+  ['Too much competition from private firms',0,'Private business was banned for decades and remains tightly limited.']],
+  ex:`Both things are true at once: an external blockade and an internal model that blocks production. Arguing for only one of them ignores half the evidence.`},
+ {k:'policy',q:'Havana, 1993. Soviet aid is gone, the embargo has just been tightened and GDP is down by a third. Choose a course.',opts:[
+  ['Hold the model: ration what is left and keep all activity in state hands',-20,'Rationing shares out scarcity but produces nothing. Average food intake had already fallen by about a third.'],
+  ['Partial opening: legalise the dollar, allow tourism joint ventures, farmers\' markets and self-employment',20,'What Cuba did. It stopped the fall, and tourism grew from 0.3 million visitors to over 4 million. Many reforms were later reversed.'],
+  ['Deep market reform under one-party rule, as Vietnam began in 1986',30,'Vietnam went from food shortages to a top rice exporter. But the US lifted its embargo on Vietnam in 1994. Cuba\'s remains, so the gains would have been smaller. Geopolitics sets the ceiling.']],
+  rec:[['GDP','100 (1989)','about 65 (1993)'],['Tourist arrivals','0.3 m (1990)','4.7 m (2018)'],['Sugar harvest','8 m tonnes (1990)','under 0.5 m (2023)'],['Emigration, 2021–24','','about 1 million people']]}],
+ take:`Expropriation without compensation cut Cuba off from its main market for sixty years. The blockade is real and costly, and so is the damage done by suppressing farmers and firms at home.`,
+ src:`ECLAC; Mesa-Lago, Cuba's economy studies; UN General Assembly records; ONEI (Cuba).`},
+
+{id:'buenosaires',city:'Buenos Aires',years:'2001 · 2023–26',title:'Zero deficit, twice',lon:-58.4,lat:-34.6,lab:'r',cc:['AR'],
+ brief:[`In 1991 Argentina ended hyperinflation by pegging the peso one-to-one to the dollar. It worked for years, but the country could not devalue when recession arrived in 1998. In July 2001 a “zero deficit” law cut public wages and pensions by 13%. By December came the deposit freeze (the corralito), riots, five presidents in two weeks and a default on about $95 billion.`,
+ `In December 2023 Javier Milei inherited 211% inflation and a central bank with no reserves. His “chainsaw” cut real federal spending by about 27% in 2024 and produced the first budget surplus in over a decade. Inflation fell to about 118% in 2024 and about 31% in 2025. Poverty first jumped to 53% before falling to about 32%. Argentina needed a $20 billion IMF programme and a $20 billion US swap line in 2025. As of late 2026 growth has slowed and falling tax revenue is forcing more cuts. This story is still being written.`],
+ facts:[['−10.9%','GDP in 2002, after the 2001 cuts'],['211% → 31%','inflation, 2023 to 2025'],['41.7% → 52.9% → 31.6%','poverty: late 2023, early 2024, early 2025']],
+ ch:[
+ {k:'gap',q:'Reconstruct the 2001 collapse.',text:`Under the 1991 Convertibility Plan the peso was pegged {0} to the dollar. In 2001 the “zero deficit” law cut public wages and pensions by {1}. In December came the deposit freeze known as the {2} and a default on about {3}.`,
+  a:['one-to-one','13%','corralito','$95 billion'],bank:['ten-to-one','50%','tequila','$5 billion'],
+  ex:`With a fixed exchange rate the only way to adjust was to push wages and prices down. Each cut deepened the recession and scared depositors.`},
+ {k:'multi',q:'Which are recorded results of Milei\'s first two years, 2024–25?',opts:[
+  ['Annual inflation fell from 211% to about 31%',1,'The lowest since 2018.'],
+  ['The first budget surplus in more than a decade',1,'Reached in 2024, mainly through spending cuts.'],
+  ['Poverty jumped to about 53% in early 2024 before falling below where it started',1,'The devaluation and subsidy cuts hit first. Lower inflation helped later.'],
+  ['Public works, pensions and universities carried a large share of the cuts',1,'Public works were cut by around 80% in real terms.'],
+  ['GDP grew in 2024',0,'It shrank by nearly 2%, then grew about 4% in 2025.'],
+  ['Argentina no longer needed outside financial support',0,'It took a new $20 billion IMF programme and a $20 billion US Treasury swap line in 2025.']],
+  ex:`Fair scoring means counting both columns: a real fall in inflation and a real social cost. The verdict depends on what happens to growth, jobs and investment next.`},
+ {k:'policy',q:'July 2001. Three years of recession, the peg is sacred, markets have stopped lending and the IMF wants the deficit gone. What do you do?',opts:[
+  ['Zero deficit now: cut public wages and pensions by 13%',-20,'What the government did. Tax revenue fell faster than spending, deposits fled and the peg collapsed five months later.'],
+  ['Negotiate an orderly debt restructuring and a managed exit from the peg, protecting small deposits',30,'Painful, but it deals with the cause. The IMF\'s own evaluation office later criticised the Fund for backing the peg too long.'],
+  ['Pay wages in newly printed IOUs to avoid cutting them',-10,'Provinces did issue quasi-currencies such as the patacón. They bought time but undermined the peg they were meant to save.']],
+  rec:[['GDP growth','−4.4% (2001)','−10.9% (2002)'],['Unemployment','16% (2001)','21.5% (May 2002)'],['Poverty rate','38% (Oct 2001)','57.5% (Oct 2002)'],['Pesos per dollar','1.0 (2001)','about 3.5 (mid-2002)']]}],
+ take:`In 2001, cutting spending inside a fixed exchange rate ended in default. In 2024, cuts came with a devaluation and did bring inflation down, at a high first-year cost. The same tool gives different results under different constraints.`,
+ src:`INDEC; IMF Independent Evaluation Office (2004); IMF and World Bank country reports 2025–26.`},
+
+{id:'athens',city:'Athens',years:'2008–15',title:'From Lehman to the troika',lon:23.7,lat:38,lab:'b',cc:['GR'],
+ brief:[`Lehman Brothers failed on 15 September 2008. This time governments did the opposite of 1930: central banks cut rates to near zero, banks were rescued (the US TARP was $700 billion), and budgets were loosened (the US stimulus was $787 billion, China's 4 trillion yuan). The G20 promised not to raise tariffs. A second Great Depression was avoided.`,
+ `In 2010 the mood turned to austerity. Greece, inside the euro and unable to devalue, received loans from the “troika” (EU, ECB, IMF) in exchange for deep cuts. GDP fell by a quarter, unemployment reached 27.5%, and the debt ratio rose from 127% to about 180% of GDP because the economy shrank faster than the debt. In 2013 IMF economists published their finding that the damage from cuts had been badly underestimated.`],
+ facts:[['−25%','Greek GDP, 2008 to 2013'],['27.5%','Greek unemployment, 2013'],['127% → 180%','Greek public debt as % of GDP']],
+ ch:[
+ {k:'gap',q:'The key concept of the austerity debate.',text:`A fiscal {0} measures how much GDP changes when public spending changes. Forecasters in 2010 assumed it was about {1}. In 2013 IMF economists found it had been {2}. That is why Greece's debt-to-GDP ratio {3} during austerity.`,
+  a:['multiplier','0.5','0.9 to 1.7','rose'],bank:['tariff','3.0','0.1 to 0.2','fell'],
+  ex:`If the multiplier is above 1, a €1 cut removes more than €1 of GDP. Debt is a ratio, and the bottom of the ratio fell faster than the top.`},
+ {k:'multi',q:'Which responses to 2008 helped prevent a second Great Depression?',opts:[
+  ['Central banks cut rates to near zero and lent freely',1,'The lender-of-last-resort role that was missing in 1930–33.'],
+  ['Governments put capital into failing banks',1,'Unpopular, but it stopped the chain of bank runs.'],
+  ['Fiscal stimulus in 2009 in the US, China and Germany',1,'Public demand replaced private demand that had vanished.'],
+  ['G20 countries largely avoided tariff wars',1,'World trade recovered within two years instead of collapsing for five.'],
+  ['Letting every troubled bank fail to punish risk-taking',0,'Lehman was the one that was allowed to fail, and it froze world credit markets.'],
+  ['Balanced-budget rules applied immediately in 2008–09',0,'This is the 1930 answer. It came later, in 2010, and slowed the recovery.']],
+  ex:`The lessons of Berlin 1931 were applied in 2008–09 and then partly forgotten in 2010.`},
+ {k:'policy',q:'Athens, spring 2010. The deficit is 15% of GDP, markets have stopped lending and there is no national currency to devalue.',opts:[
+  ['Front-loaded cuts and tax rises, with all debts paid in full',-20,'The 2010 programme. Output fell far more than forecast, and the debt had to be restructured anyway in 2012.'],
+  ['Restructure the debt early, consolidate more slowly, and fix tax collection',30,'The IMF\'s own 2013 review concluded that debt relief should have come at the start.'],
+  ['Leave the euro and default unilaterally',-10,'Devaluation would help exports, but banks would collapse and imported fuel and medicine would become scarce, as in Argentina in 2002. Very high risk.']],
+  rec:[['GDP','100 (2008)','about 75 (2013)'],['Unemployment','7.8% (2008)','27.5% (2013)'],['Youth unemployment','22% (2008)','58% (2013)'],['Public debt, % of GDP','127% (2009)','180% (2014)']]}],
+ take:`2008 showed that spending can stop a collapse. Greece showed that cutting during a slump can raise the debt ratio it was meant to lower.`,
+ src:`Blanchard & Leigh, IMF Working Paper 13/1; IMF ex-post evaluation of Greece (2013); Eurostat; ELSTAT.`},
+
+{id:'caracas',city:'Caracas',years:'1999–2026',title:'The richest reserves on Earth',lon:-66.9,lat:10.5,lab:'r',cc:['VE'],
+ brief:[`Venezuela holds the world's largest proven oil reserves. Under Hugo Chávez the 2004–14 oil boom paid for social programmes and poverty fell by nearly half. But after a strike in 2002–03 about 18,000 staff of the state oil company PDVSA were dismissed, prices and the exchange rate were fixed by decree from 2003, and more than a thousand firms were expropriated, from oil projects to cement, steel, farms and supermarkets.`,
+ `When oil fell from $100 to $30 in 2014–16 there were no savings. The government printed money to cover the deficit. Hyperinflation began in 2017, and the central bank put it at about 130,000% in 2018. US financial sanctions (August 2017) and the oil embargo (January 2019) came after the collapse had started and made it much worse. GDP shrank by about three-quarters and some 7.7 million people left. In January 2026 US forces removed Nicolás Maduro. Sanctions are being eased, but inflation is still in triple digits.`],
+ facts:[['3.2 → 0.5','oil output, million barrels a day, 1998 to 2020'],['130,000%','inflation in 2018 (central bank)'],['7.7 million','people who emigrated']],
+ ch:[
+ {k:'gap',q:'Controls and their consequences.',text:`When price controls are set {0} the cost of production, the result is {1}. Covering deficits by {2} led to hyperinflation, which the central bank put at about {3} in 2018.`,
+  a:['below','shortages','printing money','130,000%'],bank:['above','surpluses','raising VAT','130%'],
+  ex:`A firm cannot sell for long below what it costs to produce. Goods left the shelves and reappeared on the black market at many times the official price.`},
+ {k:'multi',q:'Which of these came BEFORE the US oil embargo of January 2019?',opts:[
+  ['The dismissal of about 18,000 PDVSA staff',1,'2003. The company lost much of its technical expertise.'],
+  ['Oil output had already fallen by more than half from its 1998 level',1,'From 3.2 to about 1.3 million barrels a day by late 2018.'],
+  ['The start of hyperinflation',1,'Late 2017.'],
+  ['The 2014 oil price crash',1,'Oil was about 95% of export earnings.'],
+  ['The removal of Nicolás Maduro',0,'January 2026.'],
+  ['The licence allowing Chevron to resume pumping',0,'November 2022, a partial easing of sanctions.']],
+  ex:`Sequence matters when arguing about causes. Sanctions deepened the collapse and blocked any debt deal, but mismanagement had already halved the oil industry.`},
+ {k:'policy',q:'Caracas, late 2014. Oil has dropped from $100 to $50, it earns 95% of your dollars, and prices and the exchange rate are fixed.',opts:[
+  ['Keep the controls, print money to cover the deficit and expropriate firms that raise prices',-30,'What happened. Shortages spread, PDVSA was starved of investment, and money printing became hyperinflation.'],
+  ['Unify the exchange rate, phase out fuel subsidies with cash transfers to the poor, restructure debt and protect oil investment',30,'The package most economists urged in 2014–15, while Venezuela still had access to finance.'],
+  ['Cut all social spending at once to match the lost oil revenue',-10,'This ends the money printing but removes the safety net exactly when imports and jobs are collapsing. Adjustment without protection is not a solution either.']],
+  rec:[['Oil output, million barrels a day','2.4 (2015)','0.5 (2020)'],['Inflation','69% (2014)','130,060% (2018)'],['GDP','100 (2013)','about 25 (2020)'],['People who left the country','','about 7.7 million']]}],
+ take:`Expropriation, price controls and money printing destroyed production in a country with more oil than Saudi Arabia. Sanctions then closed the exits. Hyper-intervention fails for different reasons than austerity, but it fails.`,
+ src:`OPEC; Banco Central de Venezuela; IMF; UNHCR/IOM (R4V); ECLAC.`},
+
+{id:'abudhabi',city:'Abu Dhabi',years:'1971–today',title:'The oil state that saved',lon:54.4,lat:24.4,lab:'b',cc:['AE'],
+ brief:[`The United Arab Emirates, founded in 1971, also lives on oil. It was never blockaded, and it chose differently. Abu Dhabi has saved oil income abroad since 1976 through its sovereign wealth fund ADIA, now estimated at around $1 trillion. The dirham has been pegged to the dollar since 1997. Free zones such as Jebel Ali (1985) allow full foreign ownership. Ports, airlines, finance and tourism now make up about three-quarters of GDP.`,
+ `Access matters as much as policy. The UAE trades, borrows and banks in dollars without restriction, while sanctioned Iran across the Gulf saw its oil exports fall from 2.5 million barrels a day to under 0.5 million in 2019–20. The model has limits: Dubai needed a $20 billion rescue from Abu Dhabi after its 2009 debt crisis, about 88% of residents are foreign workers with few rights, and there are no elections.`],
+ facts:[['1976','ADIA founded to save oil income'],['~75%','share of GDP outside oil'],['3.6725','dirhams per dollar since 1997']],
+ ch:[
+ {k:'gap',q:'How the UAE handles oil money.',text:`The UAE saves oil income in {0} such as ADIA, founded in {1}. The dirham has been {2} to the dollar since 1997, and free zones such as {3} allow full foreign ownership.`,
+  a:['sovereign wealth funds','1976','pegged','Jebel Ali'],bank:['price controls','2008','floating','Maracaibo'],
+  ex:`Saving abroad keeps a boom from overheating the home economy and leaves a cushion for when prices fall.`},
+ {k:'multi',q:'Which differences help explain why the UAE and Venezuela ended up so far apart?',opts:[
+  ['The UAE saved windfalls abroad, while Venezuela spent and borrowed during the boom',1,'When oil crashed in 2014 one had reserves and the other had debts.'],
+  ['The UAE protected foreign investors\' property, while Venezuela expropriated',1,'Investment and expertise stayed in one and left the other.'],
+  ['The UAE kept full access to dollar finance and trade, while Venezuela faced sanctions from 2017',1,'Geopolitics: the same policy is worth more with open markets.'],
+  ['The UAE diversified into trade, logistics and tourism',1,'Oil is now about a quarter of GDP.'],
+  ['The UAE has larger oil reserves than Venezuela',0,'Venezuela has about 300 billion barrels, roughly three times the UAE.'],
+  ['The UAE is a democracy with strong trade unions',0,'It is a federation of absolute monarchies. Unions and strikes are banned.']],
+  ex:`Reserves in the ground did not decide the outcome. Institutions, savings and access to world markets did.`},
+ {k:'policy',q:'Oil is at $100 and your treasury is overflowing. What do you do with the windfall?',opts:[
+  ['Spend it all now on fuel subsidies, public jobs and imports',-20,'Spending rises with the oil price and must be slashed when it falls. The strong currency also kills other exports, the “Dutch disease”.'],
+  ['Save a fixed share abroad under a budget rule, and invest in ports, skills and non-oil sectors',30,'The approach of the UAE, and of Norway since 1990. Chile does the same with copper.'],
+  ['Fix domestic prices and nationalise the foreign partners to capture more of the rent',-20,'Venezuela in 2007. Output and investment fell, so there was less rent to capture.']],
+  rec:[['Oil as share of UAE GDP','majority (1975)','about 25% (2023)'],['ADIA assets','founded 1976','about $1 trillion (est.)'],['Venezuela oil output, mb/d','3.2 (1998)','0.5 (2020)'],['Dubai World debt standstill, 2009','','$26 billion']]}],
+ take:`Oil wealth is neither a blessing nor a curse by itself. Saving the windfall, protecting property and staying connected to world markets separated the UAE from Venezuela. The UAE's own costs fall on its migrant workforce and on political freedom.`,
+ src:`IMF Article IV reports (UAE); Sovereign Wealth Fund Institute; OPEC; ILO.`},
+
+{id:'kyiv',city:'Kyiv',years:'2022–today',title:'War in the breadbasket',lon:30.5,lat:50.4,lab:'r',cc:['UA'],
+ brief:[`Russia's full-scale invasion of Ukraine on 24 February 2022 hit three markets at once. The two countries supplied over a quarter of world wheat exports. Russia supplied about 40% of the EU's imported gas. And the West answered with financial weapons: about $300 billion of Russian central-bank reserves were frozen, major banks were cut off from SWIFT, and the G7 capped the price of Russian oil at $60.`,
+ `Brent crude touched $128. European gas peaked near €340 per megawatt-hour, against about €20 before the crisis. Eurozone inflation reached 10.6% and central banks raised rates at the fastest pace in decades. Ukraine's GDP fell 29% in 2022. Russia's fell only 1.2%, as it rerouted oil to India and China, but by 2026 its war economy is stagnating. Since late July 2026 a de facto blockade of Ukraine's Black Sea ports has again cut its grain exports sharply.`],
+ facts:[['€20 → €340','European gas price per MWh, 2021 to Aug 2022'],['10.6%','eurozone inflation, October 2022'],['−29%','Ukraine GDP, 2022']],
+ ch:[
+ {k:'gap',q:'Energy and sanctions in numbers.',text:`Before the war Russia supplied about {0} of the EU's imported gas. In 2022 Western governments froze roughly {1} of Russian central-bank reserves, and the G7 set an oil {2} of $60. Eurozone inflation peaked at {3}.`,
+  a:['40%','$300 billion','price cap','10.6%'],bank:['5%','$3 billion','subsidy','2.0%'],
+  ex:`Money and trade became instruments of war. Freezing a central bank's reserves had never been done to an economy this large.`},
+ {k:'multi',q:'Which were effects of the war on world markets in 2022?',opts:[
+  ['Wheat and fertiliser prices hit records, hurting importers such as Egypt',1,'The UN food price index reached its highest level ever in March 2022.'],
+  ['European gas prices rose more than tenfold from pre-crisis levels',1,'From about €20 to about €340 per MWh at the peak.'],
+  ['Central banks raised interest rates at the fastest pace in decades',1,'The ECB went from −0.5% to 4% in fourteen months.'],
+  ['Russia redirected oil exports to India and China at a discount',1,'Sanctions rerouted trade more than they stopped it.'],
+  ['Russia\'s economy shrank by about 30% in 2022',0,'That was Ukraine. Russia\'s GDP fell 1.2%.'],
+  ['High energy prices forced Europe to drop sanctions within months',0,'Europe cut Russian pipeline gas to under a tenth of imports instead.']],
+  ex:`A blockade works best against a small, isolated economy. A large commodity exporter with other buyers can adapt, at a cost.`},
+ {k:'policy',q:'You are an EU finance minister in autumn 2022. Gas costs ten times its normal price and inflation is 10%.',opts:[
+  ['Cap energy prices for everyone for as long as it takes',-10,'Very expensive, most of the money goes to the biggest users, and nobody has a reason to save gas when it is scarce.'],
+  ['Targeted help for vulnerable households and firms, keep the price signal, tax windfall profits, buy gas jointly',30,'The mix that worked best. EU gas demand fell by about 15% and storage was full before winter.'],
+  ['No support, and cut public spending to fight inflation',-20,'The inflation came from supply, not from overspending. This would add a recession and energy poverty to the price shock.']],
+  rec:[['European gas, € per MWh','340 (Aug 2022)','about 40 (2023)'],['Eurozone inflation','10.6% (Oct 2022)','2.4% (Nov 2023)'],['Russian pipeline gas in EU imports','40% (2021)','about 8% (2023)'],['Ukraine grain exports, 2026','3.6 m t (June)','under 1 m t (Aug)']]}],
+ take:`War turned trade and finance into weapons. Countries with other suppliers, storage and fiscal room absorbed the shock. Poor food importers and Ukraine itself paid the most.`,
+ src:`Eurostat; ECB; FAO; Bruegel; IMF; OSW Centre for Eastern Studies (Oct 2026); EBRD (Sept 2026).`},
+
+{id:'tehran',city:'Tehran',years:'2026',title:'The strait',lon:51.4,lat:35.7,lab:'t',cc:['IR'],
+ brief:[`On 28 February 2026 the United States and Israel launched strikes on Iran, and the Strait of Hormuz was effectively closed. About 20 million barrels of oil a day normally pass through it, a fifth of world consumption, along with Qatar's liquefied gas. Brent crude began the year near $61, passed $105 in late March and peaked at about $126 in late April.`,
+ `A memorandum of understanding in June brought prices down as stranded tankers sailed. The accord broke down in July and prices have swung in both directions since. The IMF judged in July that reserves and inventories had absorbed the first shock but that buffers were running low. This level covers reports up to autumn 2026, and the situation is still changing, so check the latest figures in class.`],
+ facts:[['20 million','barrels a day through Hormuz in normal times'],['$61 → $126','Brent, January to late-April peak'],['28 Feb 2026','strikes begin']],
+ ch:[
+ {k:'gap',q:'The chokepoint.',text:`About {0} barrels a day normally pass through the Strait of {1}, roughly a {2} of world oil use. Brent started 2026 near $61 and peaked at about {3} in late April.`,
+  a:['20 million','Hormuz','fifth','$126'],bank:['2 million','Malacca','half','$75'],
+  ex:`Geography concentrates risk. Saudi Arabia and the UAE have pipelines that bypass the strait, but they carry only part of the flow.`},
+ {k:'multi',q:'Compared with 1973, what cushions today\'s economies against an oil shock?',opts:[
+  ['Strategic petroleum reserves coordinated through the IEA',1,'Created after 1973 for exactly this purpose.'],
+  ['Much less oil is used per unit of GDP',1,'Less than half the 1973 level in rich countries.'],
+  ['The United States is now a net oil exporter',1,'Shale changed the balance from the 2010s.'],
+  ['Independent central banks with inflation targets',1,'They make a wage-price spiral less likely.'],
+  ['Oil is no longer priced in dollars',0,'It still is, almost entirely.'],
+  ['Qatar\'s gas exports do not use the strait',0,'Nearly all of Qatar\'s LNG passes through Hormuz.']],
+  ex:`The same shock hits a different economy. That is why $126 in 2026 did less damage than $12 did in 1974.`},
+ {k:'policy',q:'You run the central bank of an oil-importing country in April 2026. Oil has doubled, inflation has gone from 2% to 5% and growth is slowing.',opts:[
+  ['Cut interest rates sharply to protect growth',-10,'This repeats the mistake of the mid-1970s and risks turning a one-off price rise into lasting inflation.'],
+  ['Hold rates and watch wages and expectations, while the government releases reserves and gives targeted help',30,'The standard answer to a supply shock when expectations are anchored: look through the first-round effect, act if a second round starts.'],
+  ['Raise rates hard at once while the government cuts spending',-20,'A double squeeze on top of a supply shock. It brings a Volcker-sized recession without Volcker\'s reason, since inflation was not entrenched.']],
+  rec:[['Brent crude, per barrel','$61 (Jan 2026)','$126 (late-April peak)'],['Brent, late March','','above $105'],['Oil flow through Hormuz','20 mb/d','effectively closed'],['After the July breakdown','','+6% in one day']]}],
+ take:`Oil shocks still travel through trade routes and currencies into every household's prices. Reserves, efficiency and credible central banks decide how much of the shock becomes a crisis.`,
+ src:`IMF blog (15 July 2026); Oxford Economics; Al Jazeera; Gulf News; Euronews (April–July 2026). Figures are as reported and may be revised.`},
+
+{id:'geneva',city:'Geneva',years:'Final summit',title:'Write the lesson',lon:6.1,lat:46.2,lab:'b',cc:['CH'],final:true,
+ brief:[`You have crossed a century of crises. At the summit you advise a government that wants a simple rule, either “cut spending” or “take control”. The atlas says neither rule survives contact with the evidence.`,
+ `Cuts during a slump shrank Germany in 1931, Argentina in 2001 and Greece in 2010 without fixing their debts. Seizing firms, fixing prices and printing money emptied the shelves in Venezuela and held Cuba back. What worked was less dramatic: budgets people could believe in, protection for the people and investment that keep an economy productive, open trade where geopolitics allowed it, and savings built in good years.`],
+ facts:[['3 of 3','slump-time austerity cases where debt or default got worse'],['130,000%','where printing money ended in Venezuela'],['1976','the year Abu Dhabi started saving']],
+ ch:[
+ {k:'gap',q:'State the general lessons.',text:`Cutting spending in a slump can shrink GDP faster than debt, so the debt {0} rises. The fiscal {1} is largest when interest rates cannot fall and trade partners are cutting too. Covering deficits by printing money ends in {2}. Lasting stability needs both {3} and {4}.`,
+  a:['ratio','multiplier','inflation','credible budgets','productive capacity'],bank:['tariff','deflation','price controls','a fixed peg'],
+  ex:`Debt sustainability is a ratio with growth in it. Policy has to look after both the top and the bottom of that ratio.`},
+ {k:'multi',q:'In which cases did spending cuts during a slump make the slump deeper?',opts:[
+  ['Germany, 1930–32',1,'Brüning\'s deflation.'],
+  ['Argentina, 2001',1,'The zero-deficit law before the default.'],
+  ['Greece, 2010–13',1,'The first troika programme.'],
+  ['United States, 2009',0,'The US did the opposite: a $787 billion stimulus.'],
+  ['Venezuela, 2016–18',0,'Venezuela printed money. Its collapse came from controls and hyperinflation, not austerity.'],
+  ['United Arab Emirates, 2009',0,'Abu Dhabi used its savings to rescue Dubai.']],
+  ex:`Three countries, three decades, one pattern: no devaluation, no lender, cuts in a recession.`},
+ {k:'multi',q:'Which statements about blockades and sanctions fit the evidence in this atlas?',opts:[
+  ['They hurt most when a country is small and depends on one market',1,'Cuba after 1962 and again after 1991.'],
+  ['A large commodity exporter can reroute trade, at a discount',1,'Russia after 2022.'],
+  ['They can deepen a collapse that domestic policy began',1,'Venezuela: output had halved before the 2019 embargo.'],
+  ['Open access to finance multiplies the value of good policy',1,'The UAE\'s savings and free zones needed open markets to work.'],
+  ['They explain everything, so domestic policy is irrelevant',0,'Cuba imports most of its food because of how farming is organised, not only because of the embargo.'],
+  ['They never have economic effects',0,'Iran\'s oil exports fell by more than three-quarters after 2018.']],
+  ex:`Geopolitics sets the ceiling on what a policy can achieve. Domestic choices decide how close a country gets to it.`},
+ {k:'policy',q:'A mid-sized oil importer asks for a three-year plan. Debt is 90% of GDP, an oil shock has pushed inflation to 8%, and unemployment is 9%.',opts:[
+  ['Chainsaw: cut spending by 5% of GDP in year one, across the board',-20,'With unemployment at 9% the multiplier is high. Expect a deeper recession, lower tax revenue and a debt ratio that may rise. Germany 1931, Greece 2010.'],
+  ['Take control: nationalise energy and retail, fix prices, and have the central bank fund the deficit',-30,'Shortages first, then inflation far above 8%, then capital flight. Venezuela 2014–18.'],
+  ['A credible medium-term plan: protect investment and the poorest, phase in savings as recovery comes, widen the tax base, keep the central bank independent and trade open',40,'No drama and no slogan, but this is the combination behind the recoveries in this atlas. It still needs political skill and some luck with geopolitics.']],
+  rec:[['Greece: debt after austerity','127% of GDP','180% of GDP'],['Venezuela: inflation after controls','69%','130,060%'],['Argentina: inflation / peak poverty','211% → 31%','52.9% (early 2024)'],['US after 2009 stimulus: unemployment','10.0% (Oct 2009)','4.7% (2016)']]}],
+ take:`Simply cutting public spending is not a solution, and neither is seizing the economy. What happens next year depends on the instrument, the timing, the exchange-rate regime and the country's place in world politics.`,
+ src:`All sources cited in the previous eleven levels.`}
+];
+const FINAL_NEEDS=6;
+const PTS={gapOk:10,gapNo:-5,mOk:10,mNo:-10};
+
+/* ---------- state ---------- */
+const KEY='crisis-atlas-v1';
+let S={v:1,name:'',at:0,lv:{}};
+let view={page:'map',lv:null};
+let saveNote='Saved on this device';
+function load(){try{const r=JSON.parse(localStorage.getItem(KEY)||'null');if(r&&r.v===1&&r.lv)S=r}catch(e){}}
+function L(id){return S.lv[id]||(S.lv[id]={ans:{},step:0,attempts:0,first:null,best:null,fin:false})}
+function persist(){S.at=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}cloudPush()}
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const sign=n=>(n>0?'+':n<0?'−':'')+Math.abs(n);
+
+function chMax(c){if(c.k==='gap')return c.a.length*PTS.gapOk;if(c.k==='multi')return c.opts.filter(o=>o[1]).length*PTS.mOk;return Math.max(...c.opts.map(o=>o[1]))}
+function lvMax(lv){return lv.ch.reduce((s,c)=>s+chMax(c),0)}
+function chScore(c,a){ // returns {gain,loss}
+  if(!a||!a.done)return{gain:0,loss:0};let g=0,l=0;
+  if(c.k==='gap')c.a.forEach((x,i)=>{a.sel[i]===x?g+=PTS.gapOk:l+=PTS.gapNo});
+  else if(c.k==='multi')a.sel.forEach(i=>{c.opts[i][1]?g+=PTS.mOk:l+=PTS.mNo});
+  else{const p=c.opts[a.pick][1];p>=0?g+=p:l+=p}
+  return{gain:g,loss:l}}
+function runScore(lv){const st=L(lv.id);return lv.ch.reduce((s,c,i)=>{const r=chScore(c,st.ans[i]);return s+r.gain+r.loss},0)}
+function shown(lv){const st=S.lv[lv.id];if(!st)return null;if(st.best!==null)return st.fin?st.best:Math.max(st.best,runScore(lv));return (st.step>0||Object.keys(st.ans).length)?runScore(lv):null}
+function total(){return LEVELS.reduce((s,lv)=>s+(shown(lv)||0),0)}
+function firstTotal(){return LEVELS.reduce((s,lv)=>s+((S.lv[lv.id]&&S.lv[lv.id].first)||0),0)}
+function doneCount(){return LEVELS.filter(lv=>S.lv[lv.id]&&S.lv[lv.id].best!==null).length}
+function status(lv){const st=S.lv[lv.id];if(lv.final&&doneCount()<FINAL_NEEDS&&!(st&&st.best!==null))return'locked';if(st&&st.best!==null&&(st.fin||st.step===0))return'done';if(st&&(st.step>0||st.best!==null))return'live';return'new'}
+
+/* ---------- rendering ---------- */
+const $=s=>document.querySelector(s);
+let lastTotal=null;
+function paintTotal(){const t=total(),el=$('#total'),p=$('#purse');el.textContent=t;
+  if(lastTotal!==null&&t!==lastTotal){p.classList.remove('up','down');p.classList.add(t>lastTotal?'up':'down');clearTimeout(paintTotal.t);paintTotal.t=setTimeout(()=>p.classList.remove('up','down'),1400)}
+  lastTotal=t}
+function render(){paintTotal();const v=$('#view');
+  v.innerHTML=view.page==='level'?levelHTML():view.page==='report'?reportHTML():view.page==='save'?saveHTML():mapHTML();
+  if(view.page==='report')loadBoard()}
+function go(page,lv){view={page,lv:lv||null};render();window.scrollTo(0,0)}
+
+const X=lon=>(lon+128)*5,Y=lat=>(66-lat)*5;
+function mapHTML(){
+  let g='';for(let lo=-120;lo<=60;lo+=20)g+=`<path class="grat" d="M${X(lo)},0V615"/>`;for(let la=-40;la<=60;la+=20)g+=`<path class="grat" d="M0,${Y(la)}H1000"/>`;
+  const cc=[...new Set(LEVELS.flatMap(l=>l.cc))].map(c=>MAP&&MAP.c[c]?`<path class="focus" d="${MAP.c[c]}"/>`:'').join('');
+  const pins=LEVELS.map((lv,i)=>{const x=X(lv.lon),y=Y(lv.lat),s=status(lv),sc=shown(lv);
+    const pos={l:[-19,-2,'end'],r:[19,-2,'start'],t:[0,-30,'middle'],b:[0,29,'middle']}[lv.lab];
+    const sub=s==='done'?`${sc} pts`:s==='locked'?`after ${FINAL_NEEDS} levels`:lv.years;
+    return `<g class="pin ${s}" role="button" tabindex="0" data-open="${lv.id}" aria-label="Level ${i+1}: ${esc(lv.city)}, ${esc(lv.years)}. ${esc(lv.title)}. ${s==='done'?sc+' points':s}" transform="translate(${x},${y})">
+      <circle class="dot" r="13"/><text class="n">${s==='done'?'✓':i+1}</text>
+      <text class="lab" x="${pos[0]}" y="${pos[1]}" text-anchor="${pos[2]}">${esc(lv.city)}</text>
+      <text class="yr" x="${pos[0]}" y="${pos[1]+13}" text-anchor="${pos[2]}">${esc(sub)}</text></g>`}).join('');
+  const idx=LEVELS.map((lv,i)=>{const s=status(lv),sc=shown(lv);
+    return `<button class="entry ${s}" type="button" data-open="${lv.id}" ${s==='locked'?'disabled':''}>
+      <span class="n">${String(i+1).padStart(2,'0')}</span><span class="t">${esc(lv.title)}</span>
+      <span class="p">${s==='locked'?'locked':sc===null?'— / '+lvMax(lv):sc+' / '+lvMax(lv)}</span>
+      <span class="s">${esc(lv.city)} · ${esc(lv.years)}${s==='live'?' · in progress':s==='locked'?' · finish '+FINAL_NEEDS+' levels to unlock':''}</span></button>`}).join('');
+  return `<div style="display:flex;flex-direction:column;gap:14px">
+    <p style="max-width:68ch">Twelve crises on one map. In each you fill the gaps in the record, pick every statement the evidence supports, and then take the decision yourself. Right answers earn points and wrong ones cost points. Choose any pin to begin; finish ${FINAL_NEEDS} to unlock the summit in Geneva.</p>
+    <div class="mapbox"><svg viewBox="0 0 1000 615" role="group" aria-label="World map of levels">
+      ${g}<path class="land" d="${MAP?MAP.land:''}"/>${cc}${pins}</svg></div>
+    <div class="legend"><span><i></i>Not started</span><span><i class="l"></i>In progress</span><span><i class="d"></i>Completed</span><span><i class="k"></i>Locked</span>
+      <span class="status" style="margin-left:auto">${doneCount()} of ${LEVELS.length} levels · ${esc(saveNote)}</span></div>
+    <div class="index">${idx}</div></div>`}
+
+function levelHTML(){const lv=view.lv,st=L(lv.id),n=lv.ch.length,i=LEVELS.indexOf(lv);
+  const steps=Array.from({length:n+2},(_,k)=>`<i class="${k<st.step?'on':k===st.step?'now':''}"></i>`).join('');
+  let body;
+  if(st.step===0)body=briefHTML(lv);else if(st.step<=n)body=challengeHTML(lv,st.step-1);else body=debriefHTML(lv);
+  return `<div class="col"><div class="lvhead"><span class="eyebrow">Level ${i+1} of ${LEVELS.length} · ${esc(lv.city)} · ${esc(lv.years)}</span>
+    <h2>${esc(lv.title)}</h2><div class="steps" aria-hidden="true">${steps}</div></div>${body}</div>`}
+
+function briefHTML(lv){return `<section class="panel"><span class="eyebrow">Briefing</span>
+  <div class="brief">${lv.brief.map(p=>`<p>${esc(p)}</p>`).join('')}</div>
+  <div class="facts">${lv.facts.map(f=>`<div><b>${esc(f[0])}</b><span>${esc(f[1])}</span></div>`).join('')}</div>
+  <p class="rules">Scoring: each gap ${sign(PTS.gapOk)} or ${sign(PTS.gapNo)}. Each ticked statement ${sign(PTS.mOk)} if supported, ${sign(PTS.mNo)} if not. Policy decisions range from ${sign(Math.min(...lv.ch.filter(c=>c.k==='policy').flatMap(c=>c.opts.map(o=>o[1]))))} to ${sign(Math.max(...lv.ch.filter(c=>c.k==='policy').flatMap(c=>c.opts.map(o=>o[1]))))}. Up to ${lvMax(lv)} points here.</p></section>
+  <div class="nav"><button class="btn" type="button" data-nav="map">Back to map</button><button class="btn primary" type="button" data-step="1">Start the challenges</button></div>`}
+
+function challengeHTML(lv,ci){const c=lv.ch[ci],st=L(lv.id),a=st.ans[ci]||{},done=!!a.done,n=lv.ch.length;let inner='';
+  const kind={gap:'Fill the gaps',multi:'Select all that apply',policy:'Your decision'}[c.k];
+  if(c.k==='gap'){const bank=[...c.a,...c.bank].filter((x,i,arr)=>arr.indexOf(x)===i).sort((p,q)=>p.localeCompare(q,'en',{numeric:true}));
+    inner=`<p class="gaptext">`+esc(c.text).replace(/\{(\d)\}/g,(_,k)=>{k=+k;const v=(a.sel||[])[k]||'';const ok=done&&v===c.a[k];
+      return `<select id="g-${lv.id}-${ci}-${k}" data-gap="${k}" aria-label="Gap ${k+1}" ${done?'disabled':''} class="${done?(ok?'ok':'no'):''}"><option value="">choose…</option>${bank.map(b=>`<option ${b===v?'selected':''}>${esc(b)}</option>`).join('')}</select>${done&&!ok?`<span class="fix">${esc(c.a[k])}</span>`:''}`})+`</p>`}
+  else if(c.k==='multi'){const sel=a.sel||[];
+    inner=`<div class="opts">`+c.opts.map((o,k)=>{const on=sel.includes(k);let cls=on?'sel':'',tag='';
+      if(done){if(on&&o[1]){cls='ok';tag='Correct '+sign(PTS.mOk)}else if(on){cls='no';tag='Not supported '+sign(PTS.mNo)}else if(o[1]){cls='miss';tag='Missed (0)'}else{cls='';tag='Correctly left out'}}
+      return `<label class="opt ${cls}"><input type="checkbox" id="m-${lv.id}-${ci}-${k}" data-multi="${k}" ${on?'checked':''} ${done?'disabled':''}><span>${esc(o[0])}</span>${done?`<span class="why"><span class="tag">${tag}.</span> ${esc(o[2])}</span>`:''}</label>`}).join('')+`</div>`}
+  else{inner=`<div class="opts">`+c.opts.map((o,k)=>{const on=a.pick===k;let cls=on?'sel':'';if(done&&on)cls=o[1]>0?'ok':'no';
+      return `<button type="button" class="opt ${cls}" data-pick="${k}" ${done?'disabled':''} aria-pressed="${on}"><span class="key">${'ABC'[k]}</span><span>${esc(o[0])}</span>${done?`<span class="why"><span class="tag">${on?'Your choice ':''}${sign(o[1])} pts.</span> ${esc(o[2])}</span>`:''}</button>`}).join('')+`</div>`;
+    if(done)inner+=`<div class="scroll"><table class="ledger"><caption class="eyebrow">What the record shows</caption>${c.rec.map(r=>`<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td><td class="arrow">${r[1]?'→':''}</td><td>${esc(r[2])}</td></tr>`).join('')}</table></div>`}
+  let res='';
+  if(done){const r=chScore(c,a),net=r.gain+r.loss;
+    res=`<div class="result"><span class="pts ${net>0?'pos':net<0?'neg':''}">${sign(net)} pts</span>${c.k!=='policy'?`<span class="mono"><span class="pos">+${r.gain}</span> earned · <span class="neg">−${Math.abs(r.loss)}</span> lost</span>`:''}</div>${c.ex?`<p class="note">${esc(c.ex)}</p>`:''}`}
+  const ready=c.k==='gap'?(a.sel||[]).filter(Boolean).length===c.a.length:c.k==='multi'?(a.sel||[]).length>0:a.pick!==undefined;
+  return `<section class="panel"><span class="eyebrow">Challenge ${ci+1} of ${n} · ${kind}</span><h3>${esc(c.q)}</h3>${inner}${res}</section>
+   <div class="nav"><button class="btn" type="button" data-step="${ci}">Back</button>
+   ${done?`<button class="btn primary" type="button" data-step="${ci+2}">${ci+1===n?'See the debrief':'Next challenge'}</button>`
+        :`<button class="btn primary" type="button" data-check="${ci}" ${ready?'':'disabled'}>${c.k==='policy'?'Enact this policy':'Check answers'}</button>`}</div>`}
+
+function debriefHTML(lv){const st=L(lv.id),sc=runScore(lv),mx=lvMax(lv);
+  const rows=lv.ch.map((c,i)=>{const r=chScore(c,st.ans[i]);return `<tr><td>${esc({gap:'Fill the gaps',multi:'Select all',policy:'Decision'}[c.k])}</td><td class="pos">+${r.gain}</td><td class="neg">−${Math.abs(r.loss)}</td><td>${sign(r.gain+r.loss)}</td></tr>`}).join('');
+  const nxt=LEVELS.find(l=>status(l)==='new'||status(l)==='live'&&l!==lv);
+  return `<section class="panel"><span class="eyebrow">Debrief</span>
+    <div class="row" style="align-items:baseline"><span class="big ${sc<0?'neg':''}">${sc}</span><span class="mono" style="color:var(--muted)">of ${mx} points${st.attempts>1?' · attempt '+st.attempts+' · best '+st.best+' · first try '+st.first:''}</span></div>
+    <div class="scroll"><table class="ledger"><tr><td class="eyebrow">Challenge</td><td class="eyebrow">Earned</td><td class="eyebrow">Lost</td><td class="eyebrow">Net</td></tr>${rows}</table></div>
+    <p class="take">${esc(lv.take)}</p><p class="src">Sources: ${esc(lv.src)}</p></section>
+   <div class="nav"><div class="row"><button class="btn" type="button" data-step="${lv.ch.length}">Review answers</button><button class="btn" type="button" data-replay="${lv.id}">Replay level</button></div>
+   <div class="row">${nxt?`<button class="btn" type="button" data-open="${nxt.id}">Next: ${esc(nxt.city)}</button>`:''}<button class="btn primary" type="button" data-nav="${doneCount()===LEVELS.length?'report':'map'}">${doneCount()===LEVELS.length?'See class report':'Back to map'}</button></div></div>`}
+
+function reportHTML(){const mx=LEVELS.reduce((s,l)=>s+lvMax(l),0),t=total(),d=doneCount();
+  const rows=LEVELS.map((lv,i)=>{const st=S.lv[lv.id],sc=shown(lv);return `<tr><td>${i+1}. ${esc(lv.city)} <span style="color:var(--muted)">${esc(lv.years)}</span></td><td>${st&&st.first!==null?st.first:'—'}</td><td>${sc===null?'—':sc}</td><td>${lvMax(lv)}</td></tr>`}).join('');
+  const lessons=LEVELS.filter(lv=>S.lv[lv.id]&&S.lv[lv.id].best!==null).map(lv=>`<li><b>${esc(lv.city)}.</b> ${esc(lv.take)}</li>`).join('');
+  return `<div class="col"><div class="lvhead"><span class="eyebrow">End of class</span><h2>Class report</h2></div>
+   <section class="panel">
+    <div class="field"><label class="eyebrow" for="pname">Your name (shown on the class board)</label><input id="pname" maxlength="40" value="${esc(S.name)}" placeholder="Type your name"></div>
+    <div class="row" style="align-items:baseline"><span class="big ${t<0?'neg':''}">${t}</span><span class="mono" style="color:var(--muted)">total points of ${mx} · ${d} of ${LEVELS.length} levels · first-try total ${firstTotal()}</span></div>
+    <div class="scroll"><table class="ledger"><tr><td class="eyebrow">Level</td><td class="eyebrow">First try</td><td class="eyebrow">Best</td><td class="eyebrow">Max</td></tr>${rows}</table></div>
+    <div class="row"><button class="btn" type="button" id="copySum">Copy summary for your teacher</button><span class="status" id="copyMsg"></span></div>
+   </section>
+   <section class="panel" id="boardBox" hidden><span class="eyebrow">Class board</span><div class="scroll"><table class="ledger" id="board"></table></div><p class="status" id="boardMsg"></p></section>
+   ${lessons?`<section class="panel"><span class="eyebrow">What you have established so far</span><ul style="margin:0;padding-left:20px;display:flex;flex-direction:column;gap:8px">${lessons}</ul>
+    <p class="src">Points reward reasoning from the historical record. Some decisions are counterfactuals that economists still debate, so challenge them in class.</p></section>`:`<p>Finish a level and its lesson appears here.</p>`}
+   <div class="nav"><button class="btn primary" type="button" data-nav="map">Back to map</button></div></div>`}
+
+function summaryText(){const mx=LEVELS.reduce((s,l)=>s+lvMax(l),0);
+  return `Crisis Atlas — ${S.name||'(no name)'}\nTotal: ${total()} / ${mx} · first-try total: ${firstTotal()} · levels: ${doneCount()}/${LEVELS.length}\n`+
+   LEVELS.map((lv,i)=>{const st=S.lv[lv.id];return `${i+1}. ${lv.city} ${lv.years}: ${st&&st.best!==null?'best '+st.best+', first '+st.first+', attempts '+st.attempts:'not finished'} (max ${lvMax(lv)})`}).join('\n')}
+
+function saveHTML(){let code='';try{code=btoa(unescape(encodeURIComponent(JSON.stringify(S))))}catch(e){}
+  return `<div class="col"><div class="lvhead"><span class="eyebrow">Progress</span><h2>Save &amp; restore</h2></div>
+   <section class="panel"><p>Your progress saves automatically after every answer. <span class="status">${esc(saveNote)}.</span></p>
+    <div class="field"><label class="eyebrow" for="codeOut">Your save code: copy it to continue on another device</label><textarea id="codeOut" readonly>${esc(code)}</textarea></div>
+    <div class="row"><button class="btn" type="button" id="copyCode">Copy save code</button><span class="status" id="codeMsg"></span></div></section>
+   <section class="panel"><div class="field"><label class="eyebrow" for="codeIn">Restore from a save code</label><textarea id="codeIn" placeholder="Paste a save code here"></textarea></div>
+    <div class="row"><button class="btn" type="button" id="restore">Restore progress</button><span class="status" id="restoreMsg"></span></div></section>
+   <section class="panel"><p>Start again from zero. This clears every level and your points.</p>
+    <div class="row"><button class="btn" type="button" id="reset1">Reset all progress</button><button class="btn primary" type="button" id="reset2" hidden>Yes, erase everything</button></div></section>
+   <div class="nav"><button class="btn primary" type="button" data-nav="map">Back to map</button></div></div>`}
+
+/* ---------- actions ---------- */
+function copy(text,msgEl,ta){const ok=()=>{msgEl.textContent='Copied'};const fb=()=>{if(ta){ta.focus();ta.select();msgEl.textContent='Selected. Press Ctrl+C or Cmd+C to copy.'}else msgEl.textContent='Copy is blocked here. Select the text by hand.'};
+  try{navigator.clipboard.writeText(text).then(ok,fb)}catch(e){fb()}}
+function openLevel(id){const lv=LEVELS.find(l=>l.id===id);if(!lv||status(lv)==='locked')return;const st=L(id);
+  if(st.fin)st.step=lv.ch.length+1;go('level',lv)}
+function setStep(n){const lv=view.lv,st=L(lv.id),max=lv.ch.length+1;n=Math.max(0,Math.min(max,n));
+  if(n>0&&n<=max){for(let k=0;k<n-1;k++)if(!(st.ans[k]&&st.ans[k].done)){n=k+1;break}}
+  if(n===max&&!st.fin){const sc=runScore(lv);st.attempts++;if(st.first===null)st.first=sc;st.best=st.best===null?sc:Math.max(st.best,sc);st.fin=true}
+  st.step=n;persist();render();window.scrollTo(0,0)}
+
+document.addEventListener('click',e=>{const t=e.target.closest('[data-open],[data-nav],[data-step],[data-check],[data-pick],[data-replay],#navMap,#navReport,#navSave,#copySum,#copyCode,#restore,#reset1,#reset2');if(!t)return;
+  if(t.id==='navMap')return go('map');if(t.id==='navReport')return go('report');if(t.id==='navSave')return go('save');
+  if(t.dataset.open)return openLevel(t.dataset.open);
+  if(t.dataset.nav)return go(t.dataset.nav);
+  if(t.dataset.step!==undefined)return setStep(+t.dataset.step);
+  if(t.dataset.replay){const st=L(t.dataset.replay);st.ans={};st.step=0;st.fin=false;persist();return render()}
+  if(t.dataset.pick!==undefined){const st=L(view.lv.id),ci=st.step-1;st.ans[ci]={pick:+t.dataset.pick};persist();return render()}
+  if(t.dataset.check!==undefined){const st=L(view.lv.id),ci=+t.dataset.check,a=st.ans[ci];if(!a)return;a.done=true;if(a.sel&&view.lv.ch[ci].k==='multi')a.sel.sort((x,y)=>x-y);persist();return render()}
+  if(t.id==='copySum')return copy(summaryText(),$('#copyMsg'));
+  if(t.id==='copyCode')return copy($('#codeOut').value,$('#codeMsg'),$('#codeOut'));
+  if(t.id==='restore'){const m=$('#restoreMsg');try{const r=JSON.parse(decodeURIComponent(escape(atob($('#codeIn').value.trim()))));if(!r||r.v!==1||typeof r.lv!=='object')throw 0;S=r;persist();render();$('#restoreMsg').textContent='Progress restored: '+total()+' points.'}catch(x){m.textContent='That code could not be read. Paste the whole code, with nothing added.'}return}
+  if(t.id==='reset1'){$('#reset2').hidden=false;return}
+  if(t.id==='reset2'){S={v:1,name:S.name,at:0,lv:{}};persist();return go('map')}
+});
+document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches&&e.target.matches('.pin')){e.preventDefault();openLevel(e.target.dataset.open)}});
+document.addEventListener('change',e=>{const t=e.target;
+  if(t.dataset.gap!==undefined){const st=L(view.lv.id),ci=st.step-1,c=view.lv.ch[ci];const a=st.ans[ci]||(st.ans[ci]={sel:[]});a.sel=a.sel||[];a.sel[+t.dataset.gap]=t.value;for(let k=0;k<c.a.length;k++)if(a.sel[k]===undefined)a.sel[k]='';persist();
+    const b=document.querySelector('[data-check]');if(b)b.disabled=a.sel.filter(Boolean).length!==c.a.length;return}
+  if(t.dataset.multi!==undefined){const st=L(view.lv.id),ci=st.step-1;const a=st.ans[ci]||(st.ans[ci]={sel:[]});const k=+t.dataset.multi;a.sel=a.sel.filter(x=>x!==k);if(t.checked)a.sel.push(k);persist();
+    t.closest('.opt').classList.toggle('sel',t.checked);const b=document.querySelector('[data-check]');if(b)b.disabled=!a.sel.length;return}
+});
+document.addEventListener('input',e=>{if(e.target.id==='pname'){S.name=e.target.value.slice(0,40);persist()}});
+
+/* ---------- optional account sync and class board ---------- */
+let cloud=null,pushT=null,pushing=false,dirty=false;
+function cloudPush(){if(!cloud)return;dirty=true;clearTimeout(pushT);pushT=setTimeout(doPush,1500)}
+async function doPush(){if(!cloud||pushing||!dirty)return;pushing=true;dirty=false;
+  try{await cloud.prog.set({json:JSON.stringify(S),at:S.at});
+    if(S.name.trim())await cloud.score.set({name:S.name.trim().slice(0,40),total:total(),first:firstTotal(),done:doneCount(),at:S.at});
+    saveNote='Saved to your Claude account and this device'}
+  catch(e){saveNote='Saved on this device';if(e&&(e.code==='not_granted'||e.code==='capability_disabled'||e.code==='capability_removed'||e.code==='revoked'))cloud=null}
+  pushing=false;if(dirty)cloudPush()}
+async function initCloud(){try{if(!window.claude||!window.claude.use)return;
+  const [db,user]=await Promise.all([window.claude.use('db'),window.claude.use('user')]);if(!db||!user)return;
+  const id=await user.id();if(!id)return;
+  cloud={db,id,prog:db.collection('data/users/'+id).doc('progress'),score:db.doc('scores/'+id)};
+  try{const snap=await cloud.prog.get();if(snap.exists){const r=JSON.parse(snap.data().json);if(r&&r.v===1&&r.lv&&(r.at||0)>(S.at||0)){S=r;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}if(view.page!=='level')render();else paintTotal()}}}catch(e){}
+  if(S.at)cloudPush();if(view.page==='report')loadBoard()}catch(e){}}
+async function loadBoard(){if(!cloud)return;const box=$('#boardBox');if(!box)return;box.hidden=false;const msg=$('#boardMsg');msg.textContent='Loading the class board…';
+  const timer=setTimeout(()=>{msg.textContent='The class board did not load. Your own score above is still saved.'},10000);
+  try{const q=await cloud.db.collection('scores').orderBy('total','desc').limit(200).get();clearTimeout(timer);const tb=$('#board');if(!tb)return;
+    tb.innerHTML='<tr><td class="eyebrow">Player</td><td class="eyebrow">Levels</td><td class="eyebrow">First try</td><td class="eyebrow">Total</td></tr>';
+    q.docs.forEach((d,i)=>{const x=d.data()||{};const tr=document.createElement('tr');if(d.id===cloud.id)tr.className='you';
+      [`${i+1}. ${String(x.name||'Someone').slice(0,40)}`,Number(x.done)||0,Number(x.first)||0,Number(x.total)||0].forEach(v=>{const td=document.createElement('td');td.textContent=v;tr.appendChild(td)});tb.appendChild(tr)});
+    msg.textContent=q.empty?'No scores yet. Type your name above and finish a level to appear here.':'Scores appear once a player has typed a name.'}
+  catch(e){clearTimeout(timer);msg.textContent='The class board is not available to you here. Your own score above is still saved.'}}
+
+load();render();initCloud();
+</script>
